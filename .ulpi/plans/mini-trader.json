@@ -1,0 +1,440 @@
+{
+  "name": "mini-trader",
+  "title": "Mini Trader — take-home (lean, 10 commits)",
+  "mode": "REDUCTION",
+  "review": "end (one pass by express- and react-vite-tailwind-engineer-reviewer in TASK-010)",
+  "createdAt": "2026-12-16",
+  "overview": "A small trading app that runs locally with `pnpm install && pnpm dev`. Brief requirements: live stock list over a socket, detail page with live price and 1D/1W/1M/1Y chart, starrable watchlist. pnpm monorepo: apps/server (Express 5 + socket.io + Zod), apps/web (Vite + React + TS + Tailwind + shadcn/ui + TanStack Query + Recharts + React Router), packages/shared (Zod schemas used by both — not required by the brief; our answer to 'code a team will keep building on'). Market data is mocked behind a provider interface. Sarwa-inspired theme. One task = one commit, so the git history shows how it was built.",
+  "scopeChallenge": {
+    "existing": "Only AI setup (.claude/, .agents/, a 603-line AGENTS.md concatenating six generic agent prompts, lock files). No code, no git repo.",
+    "reuse": "Installed agents react-vite-tailwind-engineer and express-senior-engineer (+ reviewers).",
+    "new": "Everything under apps/ and packages/, workspace config, README."
+  },
+  "prerequisites": [
+    "Node >= 22 and pnpm >= 10 (verified: node v23.11.0, pnpm 10.20.0); git 2.47.1.",
+    "Network access for pnpm install and the shadcn CLI (TASK-006)."
+  ],
+  "nonGoals": [
+    "Auth / multiple users — one demo user; README explains how userId would key the watchlist.",
+    "Database — watchlist is in-memory behind a WatchlistRepo interface; resets on server restart.",
+    "Real market API — MockMarketProvider behind MarketDataProvider; a real adapter is described, not built.",
+    "Trading (orders, portfolio), search, dark mode, e2e tests, CI, deploy, rate limiting.",
+    "Zustand — TanStack Query holds server state; URL + useState hold UI state.",
+    "Sarwa logo, name or licensed fonts — colours only."
+  ],
+  "contracts": [
+    {
+      "name": "Shared types (packages/shared/src/index.ts)",
+      "detail": "Zod schemas + z.infer types. Symbol ^[A-Z]{1,5}$. Stock {symbol, name, price, change, changePercent, updatedAt}. PriceTick {symbol, price, change, changePercent, ts}. Range '1D'|'1W'|'1M'|'1Y'. HistoryPoint {t, price}. History {symbol, range, points}. Watchlist {symbols: string[]}. ApiError {error: {code, message}}. Socket maps: client->server subscribe(symbols[]), unsubscribe(symbols[]); server->client 'price:update'(PriceTick). All timestamps are epoch milliseconds."
+    },
+    {
+      "name": "REST API",
+      "detail": "GET /api/stocks -> Stock[]. GET /api/stocks/:symbol -> Stock | 404. GET /api/stocks/:symbol/history?range=1D (default) -> History | 400 bad range | 404. GET /api/watchlist -> Watchlist. PUT /api/watchlist/:symbol and DELETE /api/watchlist/:symbol -> Watchlist (both idempotent; PUT unknown symbol -> 404). Errors are always {error:{code,message}}, never stack traces."
+    },
+    {
+      "name": "Socket",
+      "detail": "socket.io, same origin via Vite proxy in dev. subscribe joins room price:<SYMBOL> and immediately sends the current tick; server emits price:update to each room every tick (TICK_MS, default 2000 ms). Unknown or malformed symbols are ignored."
+    },
+    {
+      "name": "Mock market",
+      "detail": "15 stocks with base price + volatility; random walk every TICK_MS (default 2 s); each tick about half the stocks move, by small realistic steps (~0.04% x volatility), so the list feels calm, not jittery. change/changePercent are vs the day's open (set when the server starts). History is deterministic per (symbol, range); its last point equals the current price, and the 1D series starts at the open price so header colour and chart colour agree. Points: 1D 288 (5 min), 1W 168 (1 h), 1M 180 (4 h), 1Y 365 (1 day). On 1D the client updates the last point with live ticks rather than appending forever."
+    },
+    {
+      "name": "Versions",
+      "detail": "pnpm catalog in pnpm-workspace.yaml pins one version each of zod, typescript, vitest so every package shares them (avoids ZodError instanceof mismatches). Express 5."
+    },
+    {
+      "name": "Theme",
+      "detail": "Tokens in apps/web/src/index.css: primary #07351A, foreground #0A140A, background #F8F9F9, star/accent #FFB932, gain #106E37, loss #B42318, border #E6E7E6, muted surface #F5F9F3, muted text #848984. Fonts via @fontsource: Figtree (UI, close to Sarwa's Soleil), Instrument Serif (logo + big price, close to their serif display). Tabular numbers for prices."
+    },
+    {
+      "name": "Commits",
+      "detail": "One Conventional Commit per task, made after the task's validateCommand passes and the owner has read it: `<type>(<scope>): <summary>`. New files are staged before committing."
+    }
+  ],
+  "existingCodeLeverage": [
+    "AGENTS.md is replaced in TASK-001; the original agent prompts remain in .claude/agents/ and .agents/agents/ and are explicitly overridden by the new AGENTS.md.",
+    "Reviewer agents run once in TASK-010."
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Git + project rules (starting point)",
+      "description": "git init; .gitignore (node_modules, dist, .env*, .claude/settings.local.json, .DS_Store); replace AGENTS.md with a short project file (stack, folder map, commands, conventions) that explicitly overrides the generic agent prompts: Zod (not Joi/express-validator), no Passport/Redis/Bull/PM2/Pino/rate limiting, no Next.js, no Zustand, single demo user. CLAUDE.md points to AGENTS.md. Commit the AI setup + this plan together.",
+      "priority": "P0",
+      "type": "chore",
+      "effort": "S",
+      "agent": "general-purpose",
+      "dependsOn": [],
+      "acceptanceCriteria": [
+        "AGENTS.md is under 100 lines and contains no 'Do not modify code' / Next.js rules.",
+        ".claude/settings.local.json is git-ignored (git check-ignore succeeds)."
+      ],
+      "writeScope": [
+        ".gitignore",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "validateCommand": "git rev-parse --git-dir && git check-ignore -q .claude/settings.local.json && test $(wc -l < AGENTS.md) -lt 100",
+      "commit": "chore: AI setup, project rules and build plan",
+      "review": "end"
+    },
+    {
+      "id": "TASK-002",
+      "title": "Workspace + shared types",
+      "description": "Root package.json (scripts: dev runs server + web in parallel, build, test, typecheck), pnpm-workspace.yaml with catalog (zod, typescript, vitest), tsconfig.base.json (strict, noUncheckedIndexedAccess). packages/shared with the schemas from the Shared types contract and a small test.",
+      "priority": "P0",
+      "type": "chore",
+      "effort": "S",
+      "agent": "express-senior-engineer",
+      "dependsOn": [
+        "TASK-001"
+      ],
+      "acceptanceCriteria": [
+        "RangeSchema accepts exactly 1D/1W/1M/1Y and rejects '5Y'; SymbolSchema rejects 'aapl'.",
+        "pnpm install and the shared package's typecheck + test pass."
+      ],
+      "writeScope": [
+        "package.json",
+        "pnpm-workspace.yaml",
+        "tsconfig.base.json",
+        "packages/shared/**"
+      ],
+      "validateCommand": "pnpm install && pnpm --filter @mini-trader/shared test && pnpm --filter @mini-trader/shared typecheck",
+      "commit": "chore: pnpm workspace and shared zod types",
+      "review": "end"
+    },
+    {
+      "id": "TASK-003",
+      "title": "Server scaffold + mock market provider",
+      "description": "apps/server package (express 5, socket.io, zod, cors; dev: tsx, vitest, supertest, socket.io-client). src/market/: stock-catalog.ts (15 stocks), random-walk.ts (seeded PRNG + price step), market-provider.ts (interface: listStocks, getStock, getHistory, onTick, start, stop), mock-market-provider.ts implementing the Mock market contract. Tests with fake timers.",
+      "priority": "P0",
+      "type": "feature",
+      "effort": "M",
+      "agent": "express-senior-engineer",
+      "dependsOn": [
+        "TASK-002"
+      ],
+      "acceptanceCriteria": [
+        "Advancing fake timers by 3 ticks updates listStocks to the latest prices and notifies listeners; untouched stocks keep their price; prices stay > 0.",
+        "getHistory('AAPL','1D') has 288 points, first = open price, last = current price, and is identical across two calls; unknown symbol returns undefined."
+      ],
+      "writeScope": [
+        "apps/server/package.json",
+        "apps/server/tsconfig.json",
+        "apps/server/src/market/**"
+      ],
+      "validateCommand": "pnpm install && pnpm --filter @mini-trader/server exec vitest run src/market",
+      "commit": "feat(server): mock market provider with live ticks and history",
+      "review": "end"
+    },
+    {
+      "id": "TASK-004",
+      "title": "REST API + server entry",
+      "description": "src/watchlist/watchlist-repo.ts (interface + in-memory implementation, single demo user). src/http/app.ts: createApp({provider, watchlist}) with cors, json, the routes from the REST API contract, 404 + error handler (Zod -> 400, HttpError -> status, else 500 generic). src/index.ts: create provider + repo + app, listen on PORT (default 4000), start provider. Supertest tests.",
+      "priority": "P1",
+      "type": "feature",
+      "effort": "M",
+      "agent": "express-senior-engineer",
+      "dependsOn": [
+        "TASK-003"
+      ],
+      "acceptanceCriteria": [
+        "GET /api/stocks returns 15 valid stocks; history with range=1W returns 168 points; PUT then GET /api/watchlist shows the symbol, and PUT twice doesn't duplicate it.",
+        "range=5Y -> 400, unknown symbol -> 404, both with {error:{code,message}} and no stack trace."
+      ],
+      "writeScope": [
+        "apps/server/src/watchlist/**",
+        "apps/server/src/http/**",
+        "apps/server/src/index.ts"
+      ],
+      "validateCommand": "pnpm --filter @mini-trader/server exec vitest run src/http && pnpm --filter @mini-trader/server typecheck",
+      "commit": "feat(server): REST API for stocks, history and watchlist",
+      "review": "end"
+    },
+    {
+      "id": "TASK-005",
+      "title": "Socket.io live prices",
+      "description": "src/socket/price-stream.ts: attach socket.io to the http server, handle subscribe/unsubscribe per the Socket contract, forward provider ticks to rooms. Wire into src/index.ts; stop the provider and close sockets on Ctrl-C. One integration test with socket.io-client.",
+      "priority": "P1",
+      "type": "feature",
+      "effort": "S",
+      "agent": "express-senior-engineer",
+      "dependsOn": [
+        "TASK-004"
+      ],
+      "acceptanceCriteria": [
+        "A client subscribed to ['AAPL'] gets an immediate tick, then price:update only for AAPL; after unsubscribe it gets none.",
+        "A malformed payload (e.g. 'AAPL' instead of an array) is ignored and the server keeps running."
+      ],
+      "writeScope": [
+        "apps/server/src/socket/**",
+        "apps/server/src/index.ts"
+      ],
+      "validateCommand": "pnpm --filter @mini-trader/server exec vitest run src/socket",
+      "commit": "feat(server): live prices over socket.io rooms",
+      "review": "end"
+    },
+    {
+      "id": "TASK-006",
+      "title": "Web scaffold, theme and data plumbing",
+      "description": "Vite react-ts app in apps/web (non-interactive CLI), Tailwind v4, shadcn init + button, card, tabs, badge, skeleton, sonner, chart. Vite proxy /api and /socket.io (ws) -> :4000; @ alias. Theme tokens + fonts from the Theme contract. src/lib/api.ts (typed fetch helpers parsing responses with shared schemas; throws on error), src/lib/socket.ts (one typed socket client), main.tsx with QueryClientProvider + Toaster + React Router (layout with header, '/', '/stocks/:symbol', not-found, route errorElement with Retry). Placeholder pages until TASK-007/009.",
+      "priority": "P0",
+      "type": "chore",
+      "effort": "M",
+      "agent": "react-vite-tailwind-engineer",
+      "dependsOn": [
+        "TASK-002"
+      ],
+      "acceptanceCriteria": [
+        "pnpm --filter @mini-trader/web build succeeds with no warnings and the primary button renders #07351A.",
+        "Unknown route shows the not-found view with a link home."
+      ],
+      "writeScope": [
+        "apps/web/**"
+      ],
+      "validateCommand": "pnpm install && pnpm --filter @mini-trader/web build",
+      "commit": "chore(web): vite, tailwind, shadcn with sarwa-inspired theme",
+      "review": "end"
+    },
+    {
+      "id": "TASK-007",
+      "title": "Live stock list",
+      "description": "src/hooks/use-live-prices.ts: subscribes to symbols, writes each tick into the TanStack Query cache (['stocks'] item and ['stock', symbol]), unsubscribes on unmount, re-subscribes on reconnect; subscriptions are reference-counted in socket.ts so two components can share a symbol. src/features/stocks/stock-list-page.tsx + stock-row.tsx: name, symbol, live price, coloured change %, link to detail, loading skeleton and error with retry. One hook test.",
+      "priority": "P1",
+      "type": "feature",
+      "effort": "M",
+      "agent": "react-vite-tailwind-engineer",
+      "dependsOn": [
+        "TASK-005",
+        "TASK-006"
+      ],
+      "acceptanceCriteria": [
+        "With `pnpm dev`, prices on the list visibly update every couple of seconds.",
+        "Hook test: a tick for AAPL updates only AAPL in the cache; unmount emits unsubscribe."
+      ],
+      "writeScope": [
+        "apps/web/src/hooks/**",
+        "apps/web/src/lib/socket.ts",
+        "apps/web/src/features/stocks/**",
+        "apps/web/src/main.tsx"
+      ],
+      "validateCommand": "pnpm --filter @mini-trader/web exec vitest run src/hooks && pnpm --filter @mini-trader/web build",
+      "commit": "feat(web): stock list with live prices",
+      "review": "end"
+    },
+    {
+      "id": "TASK-008",
+      "title": "Watchlist star + tab",
+      "description": "src/features/watchlist/use-watchlist.ts: query ['watchlist'] + toggle mutation with optimistic update and rollback + toast on error. watchlist-toggle.tsx: button with aria-pressed and aria-label, amber star. Add All / Watchlist tabs (?tab=watchlist) to the list page with an empty state.",
+      "priority": "P1",
+      "type": "feature",
+      "effort": "S",
+      "agent": "react-vite-tailwind-engineer",
+      "dependsOn": [
+        "TASK-007"
+      ],
+      "acceptanceCriteria": [
+        "Starring flips instantly, survives a page reload, and appears under the Watchlist tab.",
+        "If the request fails (server stopped) the star reverts and a toast explains it."
+      ],
+      "writeScope": [
+        "apps/web/src/features/watchlist/**",
+        "apps/web/src/features/stocks/**"
+      ],
+      "validateCommand": "pnpm --filter @mini-trader/web build",
+      "commit": "feat(web): watchlist star with optimistic updates",
+      "review": "end"
+    },
+    {
+      "id": "TASK-009",
+      "title": "Stock detail + range chart",
+      "description": "src/features/stock-detail/: price-chart.tsx (shadcn chart + Recharts area, gain/loss colour by first vs last point, hover tooltip with crosshair showing price + time, time format per range, aria-label summary), stock-detail-page.tsx (name, live price, change, star, back link, 1D/1W/1M/1Y tabs synced to ?range=, keeps previous chart while loading, live ticks update the last 1D point, 'Stock not found' for unknown symbols). Replace the placeholder route.",
+      "priority": "P1",
+      "type": "feature",
+      "effort": "M",
+      "agent": "react-vite-tailwind-engineer",
+      "dependsOn": [
+        "TASK-008"
+      ],
+      "acceptanceCriteria": [
+        "Switching ranges updates the URL and the chart; header price ticks live; hovering the chart shows price and time for that point.",
+        "/stocks/ZZZZ shows 'Stock not found' with a link back."
+      ],
+      "writeScope": [
+        "apps/web/src/features/stock-detail/**",
+        "apps/web/src/main.tsx"
+      ],
+      "validateCommand": "pnpm --filter @mini-trader/web build",
+      "commit": "feat(web): stock detail with live price and range chart",
+      "review": "end"
+    },
+    {
+      "id": "TASK-010",
+      "title": "Review, verify, README",
+      "description": "Run express-senior-engineer-reviewer and react-vite-tailwind-engineer-reviewer once over the whole repo, with AGENTS.md overrides as context; fix real defects only. Run root typecheck, test, build; click through the app. Write README.md (quick start, architecture sketch, decisions and trade-offs, what's next, known limitations) and docs/ai-workflow.md (agents, skills, plan -> founder review -> streamline -> build -> review loop, where the AI was overruled and why).",
+      "priority": "P2",
+      "type": "docs",
+      "effort": "M",
+      "agent": "general-purpose",
+      "dependsOn": [
+        "TASK-009"
+      ],
+      "acceptanceCriteria": [
+        "pnpm typecheck && pnpm test && pnpm build all pass at the root.",
+        "A fresh clone started using only the README's commands shows live prices."
+      ],
+      "writeScope": [
+        "README.md",
+        "docs/ai-workflow.md",
+        "defect fixes in files owned by earlier tasks"
+      ],
+      "validateCommand": "pnpm typecheck && pnpm test && pnpm build",
+      "commit": "docs: README with decisions and AI workflow",
+      "review": "end"
+    }
+  ],
+  "failureModes": [
+    {
+      "risk": "Header and chart disagree on up/down",
+      "mitigation": "1D history starts at the open price and ends at the current price (TASK-003)."
+    },
+    {
+      "risk": "Star out of sync after a failed request",
+      "mitigation": "Optimistic update with rollback and refetch (TASK-008)."
+    },
+    {
+      "risk": "Two components sharing a symbol unsubscribe each other",
+      "mitigation": "Reference-counted subscriptions in socket.ts (TASK-007)."
+    },
+    {
+      "risk": "Watchlist lost on server restart",
+      "mitigation": "Accepted; documented with the DB swap path (TASK-010)."
+    }
+  ],
+  "shipCut": [
+    {
+      "after": "TASK-005",
+      "state": "Backend complete and tested; demo with curl."
+    },
+    {
+      "after": "TASK-008",
+      "state": "Live list + watchlist work in the browser."
+    },
+    {
+      "after": "TASK-009",
+      "state": "All three features in the brief done."
+    },
+    {
+      "after": "TASK-010",
+      "state": "Submittable."
+    }
+  ],
+  "testCoverage": [
+    {
+      "area": "Shared schemas",
+      "tests": "packages/shared",
+      "task": "TASK-002"
+    },
+    {
+      "area": "Price model + mock provider",
+      "tests": "apps/server/src/market",
+      "task": "TASK-003"
+    },
+    {
+      "area": "REST API",
+      "tests": "apps/server/src/http",
+      "task": "TASK-004"
+    },
+    {
+      "area": "Socket stream",
+      "tests": "apps/server/src/socket",
+      "task": "TASK-005"
+    },
+    {
+      "area": "Live price cache hook",
+      "tests": "apps/web/src/hooks",
+      "task": "TASK-007"
+    },
+    {
+      "area": "UI flows",
+      "tests": "manual browser check",
+      "task": "TASK-010"
+    }
+  ],
+  "executionSummary": {
+    "taskCount": 10,
+    "layers": {
+      "0": [
+        "TASK-001"
+      ],
+      "1": [
+        "TASK-002"
+      ],
+      "2": [
+        "TASK-003",
+        "TASK-006"
+      ],
+      "3": [
+        "TASK-004"
+      ],
+      "4": [
+        "TASK-005"
+      ],
+      "5": [
+        "TASK-007"
+      ],
+      "6": [
+        "TASK-008"
+      ],
+      "7": [
+        "TASK-009"
+      ],
+      "8": [
+        "TASK-010"
+      ]
+    },
+    "criticalPath": [
+      "TASK-001",
+      "TASK-002",
+      "TASK-003",
+      "TASK-004",
+      "TASK-005",
+      "TASK-007",
+      "TASK-008",
+      "TASK-009",
+      "TASK-010"
+    ]
+  },
+  "dependencyMap": {
+    "TASK-001": [],
+    "TASK-002": [
+      "TASK-001"
+    ],
+    "TASK-003": [
+      "TASK-002"
+    ],
+    "TASK-004": [
+      "TASK-003"
+    ],
+    "TASK-005": [
+      "TASK-004"
+    ],
+    "TASK-006": [
+      "TASK-002"
+    ],
+    "TASK-007": [
+      "TASK-005",
+      "TASK-006"
+    ],
+    "TASK-008": [
+      "TASK-007"
+    ],
+    "TASK-009": [
+      "TASK-008"
+    ],
+    "TASK-010": [
+      "TASK-009"
+    ]
+  }
+}

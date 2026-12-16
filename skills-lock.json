@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "skills": {
+    "claude-review": {
+      "source": "ulpi-io/skills",
+      "sourceType": "github",
+      "skillPath": "claude-review/SKILL.md",
+      "computedHash": "f98cd1241acba3ae241603abfd307598f5023af7cb6fbc21e5db6bdd49d7e4d2"
+    },
+    "nestjs": {
+      "source": "ulpi-io/skills",
+      "sourceType": "github",
+      "skillPath": "nestjs/SKILL.md",
+      "computedHash": "873722ae1bde56f80fe3e40ad0a29755f9248df326d154451cd89cf12fd6e92b"
+    },
+    "nextjs": {
+      "source": "ulpi-io/skills",
+      "sourceType": "github",
+      "skillPath": "nextjs/SKILL.md",
+      "computedHash": "d95185d0c5b5a52cc2c2d447615574153ff1afc03f85d95f0ca9006699fa3c70"
+    },
+    "plan-founder-review": {
+      "source": "ulpi-io/skills",
+      "sourceType": "github",
+      "skillPath": "plan-founder-review/SKILL.md",
+      "computedHash": "988deba2d7218c563805f815d96592edc31175ef1c9bc8b1a37ebb33a55ac580"
+    },
+    "plan-to-task-list-with-dag": {
+      "source": "ulpi-io/skills",
+      "sourceType": "github",
+      "skillPath": "plan-to-task-list-with-dag/SKILL.md",
+      "computedHash": "1afbb081c56871ca7227c404839464e398723ba04485f0a6a40ea159d1595a67"
+    },
+    "run-parallel-agents-feature-build": {
+      "source": "ulpi-io/skills",
+      "sourceType": "github",
+      "skillPath": "run-parallel-agents-feature-build/SKILL.md",
+      "computedHash": "34a9f1edc21a1355201c3d4dbd5e387fab1e851e6c23554cc1eede68aa21a035"
+    }
+  }
+}
