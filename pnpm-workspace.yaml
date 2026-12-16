@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version of each shared tool for every package.
+# Zod especially: two copies would make `instanceof ZodError` fail across packages.
+catalog:
+  zod: ^4.6.7
+  typescript: ^7.0.2
+  vitest: ^5.1.2
