@@ -91,7 +91,7 @@ More detail: [docs/ai-workflow.md](docs/ai-workflow.md)
 - **Reconnects.** The app resubscribes and the server sends current prices straight away.
 - **Optimistic star.** It changes instantly and rolls back with a message if the request fails.
 - **Shared Zod types** for the server and the browser.
-- **Tests where it matters most** (`pnpm test`, 42 tests): the API endpoints, the socket price stream, live price updates and the optimistic watchlist.
+- **Tests where it matters most** (`pnpm test`, 43 tests): the API endpoints, the socket price stream, live price updates and the optimistic watchlist.
 
 ## Limits and next steps
 

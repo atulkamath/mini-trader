@@ -5,10 +5,11 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FlashingPrice } from '@/components/flashing-price';
 import { WatchlistToggle } from '@/features/watchlist/watchlist-toggle';
 import { useLivePrices } from '@/hooks/use-live-prices';
 import { ApiRequestError, getHistory, getStock } from '@/lib/api';
-import { changeColour, formatChange, formatPercent, formatPrice } from '@/lib/format';
+import { changeColour, formatChange, formatPercent } from '@/lib/format';
 import { PriceChart } from './price-chart';
 
 export function StockDetailPage() {
@@ -92,7 +93,7 @@ export function StockDetailPage() {
       </div>
 
       <div className="tabular-nums">
-        <p className="font-serif text-5xl">{formatPrice(stock.price)}</p>
+        <FlashingPrice price={stock.price} className="inline-block font-serif text-5xl" />
         <p className={changeColour(stock.change)}>
           {formatChange(stock.change)} ({formatPercent(stock.changePercent)}) today
         </p>

@@ -1,8 +1,9 @@
 import type { Stock } from '@mini-trader/shared';
 import { cn } from 'cn';
 import { Link } from 'react-router';
+import { FlashingPrice } from '@/components/flashing-price';
 import { WatchlistToggle } from '@/features/watchlist/watchlist-toggle';
-import { changeColour, formatPercent, formatPrice } from '@/lib/format';
+import { changeColour, formatPercent } from '@/lib/format';
 
 export function StockRow({ stock }: { stock: Stock }) {
   return (
@@ -16,7 +17,7 @@ export function StockRow({ stock }: { stock: Stock }) {
           <p className="text-sm text-muted-foreground">{stock.symbol}</p>
         </div>
         <div className="text-right tabular-nums">
-          <p className="font-medium">{formatPrice(stock.price)}</p>
+          <FlashingPrice price={stock.price} className="font-medium" />
           <p className={cn('text-sm', changeColour(stock.changePercent))}>
             {formatPercent(stock.changePercent)}
           </p>
