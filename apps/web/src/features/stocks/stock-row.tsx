@@ -1,6 +1,7 @@
 import type { Stock } from '@mini-trader/shared';
 import { cn } from 'cn';
 import { Link } from 'react-router';
+import { WatchlistToggle } from '@/features/watchlist/watchlist-toggle';
 
 const priceFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const percentFormat = new Intl.NumberFormat('en-US', {
@@ -12,7 +13,7 @@ const percentFormat = new Intl.NumberFormat('en-US', {
 
 export function StockRow({ stock }: { stock: Stock }) {
   return (
-    <li className="flex items-center">
+    <li className="flex items-center pr-2">
       <Link
         to={`/stocks/${stock.symbol}`}
         className="flex min-w-0 flex-1 items-center justify-between gap-4 px-4 py-3 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2"
@@ -29,6 +30,8 @@ export function StockRow({ stock }: { stock: Stock }) {
           </p>
         </div>
       </Link>
+      {/* Beside the link, not inside it: a button inside a link is invalid HTML and confusing to use. */}
+      <WatchlistToggle stock={stock} />
     </li>
   );
 }
