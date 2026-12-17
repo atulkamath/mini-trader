@@ -2,14 +2,7 @@ import type { Stock } from '@mini-trader/shared';
 import { cn } from 'cn';
 import { Link } from 'react-router';
 import { WatchlistToggle } from '@/features/watchlist/watchlist-toggle';
-
-const priceFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const percentFormat = new Intl.NumberFormat('en-US', {
-  style: 'percent',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  signDisplay: 'exceptZero', // "+1.50%", so colour isn't the only cue
-});
+import { changeColour, formatPercent, formatPrice } from '@/lib/format';
 
 export function StockRow({ stock }: { stock: Stock }) {
   return (
@@ -23,10 +16,9 @@ export function StockRow({ stock }: { stock: Stock }) {
           <p className="text-sm text-muted-foreground">{stock.symbol}</p>
         </div>
         <div className="text-right tabular-nums">
-          <p className="font-medium">{priceFormat.format(stock.price)}</p>
+          <p className="font-medium">{formatPrice(stock.price)}</p>
           <p className={cn('text-sm', changeColour(stock.changePercent))}>
-            {/* The API sends 1.5 for 1.5%, but Intl expects 0.015. */}
-            {percentFormat.format(stock.changePercent / 100)}
+            {formatPercent(stock.changePercent)}
           </p>
         </div>
       </Link>
@@ -34,10 +26,4 @@ export function StockRow({ stock }: { stock: Stock }) {
       <WatchlistToggle stock={stock} />
     </li>
   );
-}
-
-function changeColour(change: number): string {
-  if (change > 0) return 'text-gain';
-  if (change < 0) return 'text-loss';
-  return 'text-muted-foreground';
 }
