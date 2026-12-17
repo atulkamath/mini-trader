@@ -81,7 +81,8 @@ describe('price stream', () => {
     provider.stop();
     client.emit('subscribe', ['ZZZZ', 'TSLA', 'aapl']);
     const received = await immediate;
-    expect(received.map((tick) => tick.symbol)).toEqual(['TSLA']);
+    // ZZZZ is unknown; 'aapl' is uppercased like the HTTP routes do.
+    expect(received.map((tick) => tick.symbol)).toEqual(['TSLA', 'AAPL']);
   });
 
   it('ignores malformed payloads and keeps serving', async () => {

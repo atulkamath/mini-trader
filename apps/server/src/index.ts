@@ -28,6 +28,12 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
 });
 attachPriceStream(io, provider);
 
+// e.g. the port is already in use: say so clearly instead of crashing with a stack trace.
+httpServer.on('error', (err) => {
+  logger.error('Server failed to start', err);
+  process.exit(1);
+});
+
 httpServer.listen(env.PORT, () => {
   provider.start();
   logger.info(`API and price stream listening on http://localhost:${env.PORT}`);

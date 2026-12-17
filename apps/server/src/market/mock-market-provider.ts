@@ -1,4 +1,5 @@
 import type { History, HistoryPoint, Range, Stock } from '@mini-trader/shared';
+import { logger } from '../logger';
 import { toTick, type MarketDataProvider, type TickListener } from './market-provider';
 import { STOCK_CATALOG, type CatalogEntry } from './stock-catalog';
 import {
@@ -142,7 +143,14 @@ export class MockMarketProvider implements MarketDataProvider {
       live.updatedAt = now;
 
       const tick = toTick(toStock(live));
-      for (const listener of this.listeners) listener(tick);
+      for (const listener of this.listeners) {
+        // One broken listener must not stop the ticker or crash the server.
+        try {
+          listener(tick);
+        } catch (err) {
+          logger.error('Tick listener failed', err);
+        }
+      }
     }
   }
 

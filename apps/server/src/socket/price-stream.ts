@@ -7,7 +7,8 @@ export type PriceServer = Server<ClientToServerEvents, ServerToClientEvents>;
 type PriceSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 
 // The event map says "string[]", but a client can send anything, so check at runtime.
-const SymbolListSchema = z.array(z.string());
+// Uppercased like the HTTP routes, so 'aapl' works over the socket too.
+const SymbolListSchema = z.array(z.string().toUpperCase());
 
 /** One socket.io room per stock: subscribers join it, ticks are broadcast to it. */
 function roomFor(symbol: string): string {
