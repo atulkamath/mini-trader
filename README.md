@@ -1,6 +1,6 @@
 # Mini Trader
 
-A small trading app: a stock list with live prices, a detail page with a price chart, and a watchlist.
+A small trading app: live stock prices, a detail page with a chart, and a watchlist.
 
 | Stock list with live prices and watchlist | Stock detail with range chart |
 |---|---|
@@ -26,14 +26,15 @@ pnpm build
 ## How it works
 
 ```
-Mock market (server)        changes about half the prices every 2 seconds
-   ├── REST API             the browser asks once: stock list, one stock, history, watchlist
-   └── Socket.io rooms      the server pushes each new price to browsers watching that stock
+Server
+   Mock market        changes some prices every 2 seconds
+   REST API           answers when the browser asks: stocks, history, watchlist
+   Socket.io rooms    tells each browser when a stock it's watching changes
 
 Browser
-   useQuery           loads the data once and caches it
-   useLivePrices      writes each socket price into that same cache (setQueryData)
-   → the page re-renders from one source of truth, with no polling
+   Page opens         gets all stocks from the API once and keeps a copy   (useQuery)
+   Price changes      the socket updates that copy                         (useLivePrices)
+   → the screen updates by itself, with no polling
 ```
 
 ```
@@ -42,27 +43,56 @@ apps/web          React + Vite, TanStack Query, shadcn/ui, Recharts
 packages/shared   Zod schemas and types used by both
 ```
 
-## Decisions
+## How I built it
+
+This is how I build production apps at work: **spec first, then agents build in small, checked steps.** I use these skills and agents regularly on production code, and I've tweaked them to fit how I work:
+
+```
+Skills:  github.com/ulpi-io/skills
+Agents:  github.com/ulpi-io/agents
+```
+
+- **Planning skills** turn the brief into a spec before any code: the API and data contracts, tasks in dependency order, a check for each task, and what not to build. A second skill reviews the plan.
+- **React and Express agents, each with a reviewer**, cover accessibility, state, performance, validation, error handling and security.
+
+I didn't need my full set here, because this is a small take-home app with a single user. I kept the stack simple for the same reason:
 
 - **React with Vite, not Next.js.** Prices update live in the browser over a socket, so server rendering would add little.
-- **Express, not NestJS.** Six endpoints and one socket event don't need Nest's modules and dependency injection.
-- **A mocked market, as the brief allows.** It behaves like a live feed: prices tick, history is consistent, and the chart's last point matches the live price. No API keys, rate limits or market hours.
-- **Socket.io rooms, one per stock.** A browser only receives the prices it subscribed to. On subscribe, the server sends the current price at once.
-- **Socket prices go into the TanStack Query cache.** The API fills the cache and the socket keeps it up to date, so components only read from one place. `staleTime` is 30 seconds because the socket already keeps prices fresh.
-- **Reconnects.** Socket.io reconnects by itself. The client then resubscribes to every symbol still on screen, and the server answers with current prices, so no refetch is needed. Subscriptions are counted, so two components sharing a symbol don't unsubscribe each other.
-- **Optimistic watchlist.** The star changes at once, rolls back with a toast if the request fails, and refetches when the last click finishes.
-- **Shared Zod schemas.** The server and the browser use the same types, and Zod checks data at the edges: URL params on the server and API responses in the browser.
-- **Interfaces at the seams.** Routes depend on `MarketDataProvider` and `WatchlistRepo`, not on the mock or the in-memory store, so either can be replaced with few changes elsewhere.
-- **UI state in the URL.** The selected tab and chart range are in `?tab=` and `?range=`, so they survive a reload and can be shared.
+- **Express, not NestJS.** With only six endpoints, Nest's modules and dependency injection would be overkill.
+
+### The plan
+
+```mermaid
+flowchart TD
+  T1["Task 1 · Project rules and plan"] --> T2["Task 2 · Shared data types"]
+  subgraph Backend["Backend · Express agent"]
+    direction LR
+    T3["3 · Mock market"] --> T4["4 · REST API"] --> T5["5 · Live prices by socket"]
+  end
+  subgraph Frontend["Frontend · React agent"]
+    direction LR
+    T6["6 · Web setup and theme"] --> T7["7 · Live stock list"] --> T8["8 · Watchlist stars"] --> T9["9 · Stock detail and chart"]
+  end
+  T2 --> Backend
+  T2 --> Frontend
+  Backend --> Frontend
+  Frontend --> T10["Task 10 · Final review and README"]
+```
+
+- **I cut the first plan from 24 tasks to 10.** The planning skill keeps each task to three files, which suits a big codebase but split this small app into too many steps.
+- **I review each task before it's committed**, a rule I added after the backend. Each task is one commit, followed by separate commits for my review fixes, so the git history follows the plan.
+
+More detail: [docs/ai-workflow.md](docs/ai-workflow.md)
+
+## Key decisions
+
+- **Mocked market**, as the brief allows. It behaves like a live feed and can be replaced with a real one.
+- **TanStack Query holds the data.** Socket prices go into its cache, so there's one source of truth.
+- **Reconnects.** The app resubscribes and the server sends current prices straight away.
+- **Optimistic star.** It changes instantly and rolls back with a message if the request fails.
+- **Shared Zod types** for the server and the browser.
 
 ## Limits and next steps
 
-- **One demo user.** The watchlist is kept in memory and resets when the server restarts. Next: a database behind `WatchlistRepo`, and a user id from auth.
-- **One server.** Socket rooms live in one process. Running several servers would need sticky sessions and a shared adapter, such as Redis.
-- **A real feed** would replace `MockMarketProvider`. Its methods would likely become async, so the routes would `await` them.
-- **Market indices**, such as the S&P 500 and Nasdaq, could sit above the list. The mock market and socket rooms would work the same way for an index.
-- **Missed prices aren't replayed.** After a reconnect, the client gets the current price, not every change it missed. That's fine for a price list.
-
-## How I used AI
-
-See [docs/ai-workflow.md](docs/ai-workflow.md). The agents, skills, project rules and plan are committed in `.claude/`, `.agents/`, `AGENTS.md` and `.ulpi/plans/`.
+- One demo user, with the watchlist in memory (it resets on restart). Next: a database and login.
+- One server. Running several would need a shared socket adapter such as Redis.
