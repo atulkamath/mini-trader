@@ -70,4 +70,4 @@ Domain rules:
 
 - One plan task = one Conventional Commit: `<type>(<scope>): <summary>`, scopes `shared|server|web|docs`.
 - Run the task's `validateCommand` before committing. Stage new files before reviewing a diff.
-- Commit once per task after it validates (agreed with the owner); never push.
+- The owner reviews each task before it is committed; never push.
