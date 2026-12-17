@@ -71,7 +71,7 @@ export function StockListPage() {
             </div>
           )}
 
-          {!isLoading && shownStocks?.length === 0 && (
+          {!isLoading && !showWatchlistError && shownStocks?.length === 0 && (
             <p className="text-muted-foreground">
               {tab === 'watchlist'
                 ? 'No stocks in your watchlist yet. Tap the star on any stock to add it.'

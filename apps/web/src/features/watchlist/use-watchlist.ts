@@ -23,6 +23,9 @@ export function useToggleWatchlist() {
 
   return useMutation({
     mutationKey: watchlistKey,
+    // Send one watchlist request at a time, so a fast star-then-unstar reaches the server in order.
+    // The star itself still changes instantly: onMutate runs straight away, only the request waits.
+    scope: { id: 'watchlist' },
     mutationFn: ({ symbol, add }: ToggleVariables) => (add ? addToWatchlist(symbol) : removeFromWatchlist(symbol)),
 
     onMutate: async ({ symbol, add }) => {
