@@ -2,6 +2,10 @@
 
 A small trading app: a stock list with live prices, a detail page with a price chart, and a watchlist.
 
+| Stock list with live prices and watchlist | Stock detail with range chart |
+|---|---|
+| ![Stock list](docs/screenshots/stock-list.png) | ![Apple stock detail](docs/screenshots/stock-detail.png) |
+
 ## Run it
 
 Needs Node 22.22 or later (24 LTS recommended) and pnpm 10.
